@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — بحث عن مركبة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .top-bar{background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-bottom:1px solid rgba(148,163,184,.1);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+    .back-btn{background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:13px;padding:7px 14px;cursor:pointer;text-decoration:none}
+    .top-bar h2{font-size:16px;font-weight:700}
+    main{max-width:640px;margin:28px auto;padding:0 16px;position:relative;z-index:1}
+    .search-box{display:flex;align-items:center;gap:10px;background:rgba(30,41,59,.6);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.15);border-radius:14px;padding:14px 18px;margin-bottom:20px}
+    .search-box input{flex:1;background:transparent;border:none;outline:none;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:14px;text-align:right}
+    .result-card{background:rgba(30,41,59,.6);backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:16px;margin-bottom:12px;border-right:4px solid #7c3aed;cursor:pointer;transition:background .15s}
+    .result-card:hover{background:rgba(30,41,59,.85)}
+    .result-card.priority-urgent{border-right-color:#f59e0b}
+    .result-card.priority-critical{border-right-color:#ef4444}
+    .result-card.priority-high{border-right-color:#f59e0b}
+    .plate{font-size:16px;font-weight:700}
+    .meta{color:#94a3b8;font-size:12.5px;margin-top:4px}
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;margin-top:8px}
+    .badge-new{background:rgba(96,165,250,.15);color:#60a5fa}
+    .badge-progress{background:rgba(251,191,36,.15);color:#fbbf24}
+    .badge-ready{background:rgba(52,211,153,.15);color:#34d399}
+    .badge-delivered{background:rgba(100,116,139,.15);color:#94a3b8}
+    .empty{text-align:center;color:#475569;padding:40px;font-size:14px}
+    .loading{text-align:center;color:#64748b;padding:40px}
+    .hint{color:#475569;font-size:12.5px;text-align:center;padding:20px}
+  </style>
+</head>
+<body>
+<div class="top-bar">
+  <a class="back-btn" href="javascript:history.back()">← رجوع</a>
+  <h2>🔍 بحث عن مركبة</h2>
+</div>
+
+<main>
+  <div class="search-box">
+    🔍 <input id="searchInput" type="text" placeholder="ابحث برقم اللوحة، اسم العميل، الماركة، الموديل..." oninput="onSearch()" />
+  </div>
+  <div id="results"><div class="hint">اكتب للبحث عن أي مركبة في الورشة — يمكنك رؤية خط سير عملها الكامل بدون صلاحية تعديل</div></div>
+</main>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let searchTimer = null;
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href='01-login.html'; return; }
+})();
+
+function onSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 300);
+}
+
+async function runSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  const el = document.getElementById('results');
+  if (!q) { el.innerHTML = '<div class="hint">اكتب للبحث عن أي مركبة في الورشة — يمكنك رؤية خط سير عملها الكامل بدون صلاحية تعديل</div>'; return; }
+
+  el.innerHTML = '<div class="loading">جاري البحث...</div>';
+
+  const { data, error } = await sb.from('vehicles')
+    .select('id,plate_number,brand,model,customer_name,status,priority,is_hidden')
+    .or(`plate_number.ilike.%${q}%,customer_name.ilike.%${q}%,brand.ilike.%${q}%,model.ilike.%${q}%,vin.ilike.%${q}%`)
+    .eq('is_hidden', false)
+    .order('created_at',{ascending:false})
+    .limit(30);
+
+  if (error) { el.innerHTML = '<div class="empty">حدث خطأ أثناء البحث</div>'; return; }
+  if (!data?.length) { el.innerHTML = '<div class="empty">لا توجد نتائج مطابقة</div>'; return; }
+
+  const sL={new:'جديدة',in_progress:'قيد التنفيذ',waiting:'انتظار',ready:'جاهزة',delivery_scheduled:'مجدول تسليم',delivered:'تم التسليم',archived:'أرشيف'};
+  const sC={new:'badge-new',in_progress:'badge-progress',waiting:'badge-progress',ready:'badge-ready',delivered:'badge-delivered',archived:'badge-delivered'};
+  const pC = { normal:'', high:'priority-high', urgent:'priority-urgent', critical:'priority-critical' };
+
+  el.innerHTML = data.map(v => `
+    <div class="result-card ${pC[v.priority]||''}" onclick="location.href='06-vehicle-detail.html?id=${v.id}'">
+      <div class="plate">${v.plate_number}</div>
+      <div class="meta">🚗 ${v.brand} ${v.model} — 👤 ${v.customer_name}</div>
+      <span class="badge ${sC[v.status]||'badge-new'}">${sL[v.status]||v.status}</span>
+      ${(v.priority==='urgent'||v.priority==='critical')?' <span class="badge" style="background:rgba(239,68,68,.15);color:#f87171">🚨 مستعجل</span>':''}
+    </div>`).join('');
+}
+</script>
+</body>
+</html>

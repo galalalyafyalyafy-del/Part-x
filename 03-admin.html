@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — لوحة الإدارة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh;display:flex}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 20%,rgba(239,68,68,.1) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .sidebar{width:220px;min-height:100vh;background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-left:1px solid rgba(148,163,184,.1);padding:24px 0;display:flex;flex-direction:column;position:fixed;right:0;top:0;z-index:100}
+    .logo-box{padding:0 20px 24px;border-bottom:1px solid rgba(148,163,184,.08)}
+    .logo-box h2{font-size:16px;font-weight:700}
+    .logo-box span{font-size:12px;color:#64748b}
+    nav{flex:1;padding:16px 0}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#94a3b8;font-size:14px;cursor:pointer;transition:all .2s;border-right:3px solid transparent;text-decoration:none}
+    .nav-item:hover,.nav-item.active{color:#f1f5f9;background:rgba(148,163,184,.06);border-right-color:#7c3aed}
+    .nav-item .ic{font-size:18px;width:22px;text-align:center}
+    .sidebar-footer{padding:16px 20px;border-top:1px solid rgba(148,163,184,.08)}
+    .logout-btn{width:100%;padding:9px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.25);border-radius:8px;color:#fca5a5;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer}
+    .main{margin-right:220px;flex:1;padding:32px;position:relative;z-index:1}
+    .page-header{margin-bottom:24px}
+    .page-header h1{font-size:22px;font-weight:700}
+    .page-header p{color:#64748b;font-size:13px;margin-top:4px}
+    .search-bar{display:flex;gap:12px;margin-bottom:24px}
+    .search-bar input{flex:1;background:rgba(30,41,59,.6);border:1px solid rgba(148,163,184,.15);border-radius:10px;padding:11px 16px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:14px;outline:none;text-align:right}
+    .search-bar input:focus{border-color:rgba(124,58,237,.5)}
+    .search-bar select{background:rgba(30,41,59,.6);border:1px solid rgba(148,163,184,.15);border-radius:10px;padding:11px 14px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:13px;outline:none}
+    .search-bar select option{background:#1e293b}
+    .add-btn{padding:11px 18px;background:#7c3aed;border:none;border-radius:10px;color:#fff;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:6px;white-space:nowrap}
+    .section{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:16px;padding:24px;margin-bottom:24px}
+    .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .section-title{font-size:16px;font-weight:700}
+    table{width:100%;border-collapse:collapse}
+    th{text-align:right;padding:10px 12px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid rgba(148,163,184,.1)}
+    td{padding:12px;font-size:13px;border-bottom:1px solid rgba(148,163,184,.06);color:#cbd5e1}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(148,163,184,.03)}
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .badge-new{background:rgba(96,165,250,.15);color:#60a5fa}
+    .badge-progress{background:rgba(251,191,36,.15);color:#fbbf24}
+    .badge-ready{background:rgba(52,211,153,.15);color:#34d399}
+    .badge-delivered{background:rgba(100,116,139,.15);color:#94a3b8}
+    .badge-urgent{background:rgba(239,68,68,.15);color:#f87171}
+    .badge-critical{background:rgba(239,68,68,.3);color:#fca5a5;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+    .badge-normal{background:rgba(100,116,139,.1);color:#64748b}
+    .badge-high{background:rgba(251,191,36,.1);color:#fbbf24}
+    .action-btn{padding:4px 12px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;border:1px solid;text-decoration:none;display:inline-block;margin:2px}
+    .btn-view{background:rgba(124,58,237,.2);border-color:rgba(124,58,237,.3);color:#a78bfa}
+    .btn-transfer{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.25);color:#fbbf24}
+    .btn-deliver{background:rgba(52,211,153,.15);border-color:rgba(52,211,153,.25);color:#34d399}
+    .empty{text-align:center;color:#475569;padding:40px;font-size:14px}
+    .loading{text-align:center;color:#64748b;padding:40px}
+    .refresh-btn{padding:7px 14px;background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer}
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:center;justify-content:center}
+    .modal-overlay.open{display:flex}
+    .modal{background:#0f172a;border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:28px;width:90%;max-width:440px;max-height:80vh;overflow-y:auto}
+    .modal h3{font-size:16px;font-weight:700;margin-bottom:20px}
+    .modal label{display:block;color:#94a3b8;font-size:12px;font-weight:600;margin-bottom:6px;margin-top:14px}
+    .modal select,.modal input,.modal textarea{width:100%;background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.15);border-radius:8px;padding:10px 12px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:13px;outline:none;text-align:right}
+    .modal textarea{min-height:80px;resize:vertical}
+    .modal-footer{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+    .modal-footer button{padding:9px 20px;border-radius:8px;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;font-weight:600}
+    .btn-cancel{background:transparent;border:1px solid rgba(148,163,184,.2);color:#94a3b8}
+    .btn-confirm{background:#7c3aed;border:none;color:#fff}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 24px;font-size:13px;z-index:999;display:none}
+    @media(max-width:768px){.sidebar{display:none}.main{margin-right:0;padding:16px}}
+  </style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo-box"><h2>🚗 AutoFlow ERP</h2><span id="userName">المدير</span></div>
+  <nav>
+    <a class="nav-item active" href="03-admin.html"><span class="ic">🏠</span> الرئيسية</a>
+    <a class="nav-item" href="05-vehicle-new.html"><span class="ic">➕</span> إضافة مركبة</a>
+    <a class="nav-item" href="12-vehicle-search.html"><span class="ic">🔍</span> بحث عن مركبة</a>
+    <a class="nav-item" href="07-parts.html"><span class="ic">🔧</span> طلبات القطع</a>
+    <a class="nav-item" href="09-delivery.html"><span class="ic">📅</span> التسليم</a>
+    <a class="nav-item" href="10-archive.html"><span class="ic">📦</span> الأرشيف</a>
+  </nav>
+  <div class="sidebar-footer"><button class="logout-btn" onclick="logout()">🚪 تسجيل الخروج</button></div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <h1>لوحة الإدارة</h1>
+    <p>إدارة المركبات والأقسام</p>
+  </div>
+
+  <!-- بحث وفلتر -->
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="🔍  ابحث بالرقم أو العميل أو الموديل..." oninput="filterVehicles()" />
+    <select id="statusFilter" onchange="filterVehicles()">
+      <option value="">جميع الحالات</option>
+      <option value="new">جديدة</option>
+      <option value="in_progress">قيد التنفيذ</option>
+      <option value="waiting">انتظار</option>
+      <option value="ready">جاهزة</option>
+      <option value="delivery_scheduled">مجدول تسليم</option>
+    </select>
+    <select id="prioFilter" onchange="filterVehicles()">
+      <option value="">جميع الأولويات</option>
+      <option value="critical">حرج</option>
+      <option value="urgent">عاجل</option>
+      <option value="high">مرتفع</option>
+      <option value="normal">عادي</option>
+    </select>
+    <a class="add-btn" href="05-vehicle-new.html">+ إضافة</a>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">المركبات النشطة</span>
+      <button class="refresh-btn" onclick="loadVehicles()">🔄 تحديث</button>
+    </div>
+    <div id="vehiclesList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+
+  <!-- طلبات القطع المعلقة -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">⚠️ طلبات القطع المعلقة</span>
+      <a href="07-parts.html" style="font-size:13px;color:#a78bfa;text-decoration:none">عرض الكل ←</a>
+    </div>
+    <div id="partsList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+</main>
+
+<!-- Modal نقل المركبة -->
+<div class="modal-overlay" id="transferModal">
+  <div class="modal">
+    <h3>نقل المركبة إلى قسم</h3>
+    <input type="hidden" id="transferVehicleId" />
+    <label>اختر القسم</label>
+    <select id="transferDept"></select>
+    <label>نوع النقل</label>
+    <select id="transferType">
+      <option value="direct">مباشر (موظف محدد)</option>
+      <option value="broadcast">بث عام (أول موظف يقبل)</option>
+    </select>
+    <label>ملاحظات (اختياري)</label>
+    <textarea id="transferNotes" placeholder="أي ملاحظات للقسم..."></textarea>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('transferModal')">إلغاء</button>
+      <button class="btn-confirm" onclick="doTransfer()">نقل الآن</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal تأكيد التسليم -->
+<div class="modal-overlay" id="deliverModal">
+  <div class="modal">
+    <h3>تأكيد تسليم المركبة</h3>
+    <input type="hidden" id="deliverVehicleId" />
+    <label>اسم المستلم</label>
+    <input type="text" id="deliverName" placeholder="اسم العميل أو المفوّض" />
+    <label>رقم الهاتف</label>
+    <input type="text" id="deliverPhone" placeholder="05XXXXXXXX" dir="ltr" />
+    <label>ملاحظات التسليم</label>
+    <textarea id="deliverNotes" placeholder="أي ملاحظات عند التسليم..."></textarea>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('deliverModal')">إلغاء</button>
+      <button class="btn-confirm" onclick="doDeliver()">تأكيد التسليم</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let allVehicles = [];
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href = '01-login.html'; return; }
+  const { data: p } = await sb.from('profiles').select('full_name,role').eq('id', session.user.id).single();
+  if (!p || !['admin','owner'].includes(p.role)) { location.href = '01-login.html'; return; }
+  document.getElementById('userName').textContent = p.full_name;
+  loadVehicles(); loadParts(); loadDepts();
+})();
+
+async function loadDepts() {
+  const { data } = await sb.from('departments').select('id,name').order('sort_order');
+  const sel = document.getElementById('transferDept');
+  sel.innerHTML = (data||[]).map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+}
+
+async function loadVehicles() {
+  const { data } = await sb.from('vehicles').select('*').neq('status','archived').neq('status','delivered').order('created_at',{ascending:false});
+  allVehicles = data || [];
+  renderVehicles(allVehicles);
+}
+
+function filterVehicles() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const st = document.getElementById('statusFilter').value;
+  const pr = document.getElementById('prioFilter').value;
+  const filtered = allVehicles.filter(v =>
+    (!q || v.plate_number?.toLowerCase().includes(q) || v.customer_name?.toLowerCase().includes(q) || v.brand?.toLowerCase().includes(q) || v.model?.toLowerCase().includes(q)) &&
+    (!st || v.status === st) && (!pr || v.priority === pr)
+  );
+  renderVehicles(filtered);
+}
+
+function renderVehicles(list) {
+  const el = document.getElementById('vehiclesList');
+  if (!list.length) { el.innerHTML = '<div class="empty">لا توجد مركبات مطابقة</div>'; return; }
+  const sL = { new:'جديدة', in_progress:'قيد التنفيذ', waiting:'انتظار', ready:'جاهزة', delivery_scheduled:'مجدول تسليم' };
+  const sC = { new:'badge-new', in_progress:'badge-progress', waiting:'badge-progress', ready:'badge-ready', delivery_scheduled:'badge-ready' };
+  const pL = { normal:'عادي', high:'مرتفع', urgent:'عاجل', critical:'حرج' };
+  const pC = { normal:'badge-normal', high:'badge-high', urgent:'badge-urgent', critical:'badge-critical' };
+  el.innerHTML = `<table>
+    <thead><tr><th>اللوحة</th><th>المركبة</th><th>العميل</th><th>الحالة</th><th>الأولوية</th><th>الإجراءات</th></tr></thead>
+    <tbody>${list.map(v=>`<tr>
+      <td><strong>${v.plate_number}</strong></td>
+      <td>${v.brand} ${v.model}${v.year?' '+v.year:''}</td>
+      <td>${v.customer_name}<br><small style="color:#64748b">${v.customer_phone||''}</small></td>
+      <td><span class="badge ${sC[v.status]||'badge-new'}">${sL[v.status]||v.status}</span></td>
+      <td><span class="badge ${pC[v.priority]||'badge-normal'}">${pL[v.priority]||v.priority}</span></td>
+      <td>
+        <a class="action-btn btn-view" href="06-vehicle-detail.html?id=${v.id}">تفاصيل</a>
+        <button class="action-btn btn-transfer" onclick="openTransfer('${v.id}')">نقل</button>
+        ${v.status==='ready'?`<button class="action-btn btn-deliver" onclick="openDeliver('${v.id}')">تسليم</button>`:''}
+      </td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+async function loadParts() {
+  const el = document.getElementById('partsList');
+  const { data } = await sb.from('parts_requests').select('*,vehicles(plate_number,brand,model),profiles!requested_by(full_name),parts_categories(name_ar)').eq('status','pending').order('created_at',{ascending:false}).limit(10);
+  if (!data?.length) { el.innerHTML = '<div class="empty">لا توجد طلبات معلقة 👍</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>المركبة</th><th>القطعة</th><th>طلب بواسطة</th><th>الأولوية</th><th>الإجراءات</th></tr></thead>
+    <tbody>${data.map(r=>`<tr>
+      <td>${r.vehicles?.plate_number} — ${r.vehicles?.brand} ${r.vehicles?.model}</td>
+      <td>${r.parts_categories?.name_ar||'-'}</td>
+      <td>${r.profiles?.full_name||'-'}</td>
+      <td><span class="badge ${r.priority==='urgent'?'badge-urgent':'badge-normal'}">${r.priority==='urgent'?'عاجل':'عادي'}</span></td>
+      <td>
+        <button class="action-btn btn-deliver" onclick="approvePart('${r.id}')">موافقة</button>
+        <button class="action-btn btn-transfer" onclick="rejectPart('${r.id}')">رفض</button>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function openTransfer(id) { document.getElementById('transferVehicleId').value=id; document.getElementById('transferModal').classList.add('open'); }
+function openDeliver(id) { document.getElementById('deliverVehicleId').value=id; document.getElementById('deliverModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function doTransfer() {
+  const vid = document.getElementById('transferVehicleId').value;
+  const deptId = document.getElementById('transferDept').value;
+  const type = document.getElementById('transferType').value;
+  const notes = document.getElementById('transferNotes').value;
+  await sb.from('vehicle_departments').upsert({ vehicle_id:vid, department_id:deptId, status:'pending', transfer_type:type }, { onConflict:'vehicle_id,department_id' });
+  await sb.from('vehicles').update({ status:'in_progress' }).eq('id',vid);
+  if (notes) await sb.from('vehicle_timeline').insert({ vehicle_id:vid, action:'نقل إلى قسم', notes });
+  closeModal('transferModal');
+  showToast('تم نقل المركبة بنجاح ✅');
+  loadVehicles();
+}
+
+async function doDeliver() {
+  const vid = document.getElementById('deliverVehicleId').value;
+  const name = document.getElementById('deliverName').value;
+  const phone = document.getElementById('deliverPhone').value;
+  const notes = document.getElementById('deliverNotes').value;
+  await sb.from('vehicles').update({ status:'delivered', delivered_at:new Date().toISOString(), delivery_customer_name:name, delivery_customer_phone:phone, delivery_notes:notes }).eq('id',vid);
+  await sb.from('vehicle_timeline').insert({ vehicle_id:vid, action:'تم التسليم', notes:`سُلّمت إلى: ${name}` });
+  closeModal('deliverModal');
+  showToast('تم تأكيد التسليم ✅');
+  loadVehicles();
+}
+
+async function approvePart(id) {
+  await sb.from('parts_requests').update({ status:'ordered', ordered_at:new Date().toISOString() }).eq('id',id);
+  showToast('تمت الموافقة وتم طلب القطعة ✅');
+  loadParts();
+}
+
+async function rejectPart(id) {
+  await sb.from('parts_requests').update({ status:'rejected' }).eq('id',id);
+  showToast('تم رفض الطلب');
+  loadParts();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display='block';
+  setTimeout(()=>t.style.display='none', 3000);
+}
+
+async function logout() { await sb.auth.signOut(); location.href='01-login.html'; }
+</script>
+</body>
+</html>

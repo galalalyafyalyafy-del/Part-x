@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — إضافة مركبة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .top-bar{background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-bottom:1px solid rgba(148,163,184,.1);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+    .back-btn{background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:13px;padding:7px 14px;cursor:pointer;text-decoration:none}
+    .top-bar h2{font-size:16px;font-weight:700}
+    main{max-width:700px;margin:32px auto;padding:0 16px;position:relative;z-index:1}
+    .section{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:16px;padding:24px;margin-bottom:20px}
+    .section h3{font-size:15px;font-weight:700;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.08);color:#94a3b8}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-group{display:flex;flex-direction:column;gap:6px}
+    .form-group.full{grid-column:1/-1}
+    label{font-size:12px;font-weight:600;color:#94a3b8}
+    label .req{color:#f87171;margin-right:3px}
+    input,select,textarea{background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.15);border-radius:8px;padding:10px 12px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:13px;outline:none;text-align:right;width:100%}
+    input:focus,select:focus,textarea:focus{border-color:rgba(124,58,237,.5)}
+    select option{background:#1e293b}
+    textarea{min-height:90px;resize:vertical}
+    input[dir="ltr"]{text-align:left}
+    /* Priority color buttons */
+    .prio-group{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .prio-btn{padding:9px;border-radius:8px;border:1px solid;font-family:'Cairo',sans-serif;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;background:transparent}
+    .prio-btn[data-v="normal"]{border-color:rgba(100,116,139,.3);color:#64748b}
+    .prio-btn[data-v="high"]{border-color:rgba(251,191,36,.3);color:#fbbf24}
+    .prio-btn[data-v="urgent"]{border-color:rgba(249,115,22,.3);color:#fb923c}
+    .prio-btn[data-v="critical"]{border-color:rgba(239,68,68,.3);color:#f87171}
+    .prio-btn.selected[data-v="normal"]{background:rgba(100,116,139,.2)}
+    .prio-btn.selected[data-v="high"]{background:rgba(251,191,36,.2)}
+    .prio-btn.selected[data-v="urgent"]{background:rgba(249,115,22,.2)}
+    .prio-btn.selected[data-v="critical"]{background:rgba(239,68,68,.2)}
+    /* Departments checkboxes */
+    .dept-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:4px;align-items:start}
+    .dept-check{display:flex;align-items:center;gap:8px;background:rgba(15,23,42,.4);border:1px solid rgba(148,163,184,.12);border-radius:8px;padding:10px;cursor:pointer;transition:all .2s}
+    .dept-check:hover,.dept-check.checked{background:rgba(124,58,237,.15);border-color:rgba(124,58,237,.3)}
+    .dept-check input[type=checkbox]{accent-color:#7c3aed;width:16px;height:16px;cursor:pointer}
+    .dept-check span{font-size:13px}
+    .dept-block{display:flex;flex-direction:column;gap:6px}
+    .dept-note{display:none;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.15);border-radius:8px;padding:8px 10px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:12px;outline:none;text-align:right;resize:vertical;min-height:44px}
+    .dept-block.checked .dept-note{display:block}
+    .submit-area{display:flex;gap:12px;justify-content:flex-end;margin-top:24px}
+    .btn-cancel{padding:11px 24px;background:transparent;border:1px solid rgba(148,163,184,.2);border-radius:10px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:14px;cursor:pointer}
+    .btn-submit{padding:11px 32px;background:#7c3aed;border:none;border-radius:10px;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .2s}
+    .btn-submit:disabled{opacity:.5;cursor:not-allowed}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 24px;font-size:13px;z-index:999;display:none}
+    .error-msg{color:#f87171;font-size:12px;margin-top:4px;display:none}
+  </style>
+</head>
+<body>
+<div class="top-bar">
+  <a class="back-btn" href="javascript:history.back()">← رجوع</a>
+  <h2>➕ إضافة مركبة جديدة</h2>
+</div>
+
+<main>
+  <!-- معلومات المركبة -->
+  <div class="section">
+    <h3>🚗 معلومات المركبة</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label><span class="req">*</span>رقم اللوحة</label>
+        <input id="plate" type="text" placeholder="ABC 1234" />
+      </div>
+      <div class="form-group">
+        <label>رقم الهيكل (VIN)</label>
+        <input id="vin" type="text" placeholder="اختياري" dir="ltr" />
+      </div>
+      <div class="form-group">
+        <label><span class="req">*</span>الماركة</label>
+        <select id="brand">
+          <option value="">اختر الماركة</option>
+          <option>تويوتا</option><option>نيسان</option><option>هيونداي</option>
+          <option>كيا</option><option>فورد</option><option>شيفروليه</option>
+          <option>مرسيدس</option><option>BMW</option><option>لكزس</option>
+          <option>هوندا</option><option>ميتسوبيشي</option><option>سوزوكي</option>
+          <option>جيب</option><option>لاند روفر</option><option>أودي</option>
+          <option>فولكس واغن</option><option>بورش</option><option>إنفينيتي</option>
+          <option>أخرى</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label><span class="req">*</span>الموديل</label>
+        <input id="model" type="text" placeholder="كامري، باترول، سنترا..." />
+      </div>
+      <div class="form-group">
+        <label>سنة الصنع</label>
+        <input id="year" type="number" placeholder="2020" min="1990" max="2030" />
+      </div>
+      <div class="form-group">
+        <label>اللون</label>
+        <input id="color" type="text" placeholder="أبيض، أسود، فضي..." />
+      </div>
+    </div>
+  </div>
+
+  <!-- معلومات العميل -->
+  <div class="section">
+    <h3>👤 معلومات العميل</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label><span class="req">*</span>اسم العميل</label>
+        <input id="customerName" type="text" placeholder="محمد أحمد" />
+      </div>
+      <div class="form-group">
+        <label>رقم الهاتف</label>
+        <input id="customerPhone" type="tel" placeholder="05XXXXXXXX" dir="ltr" />
+      </div>
+      <div class="form-group full">
+        <label>ملاحظات الاستقبال</label>
+        <textarea id="intakeNotes" placeholder="وصف المشكلة أو الخدمة المطلوبة..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- الأولوية -->
+  <div class="section">
+    <h3>🚨 أولوية المركبة</h3>
+    <div class="prio-group">
+      <button class="prio-btn selected" data-v="normal" onclick="setPrio('normal')">⚪ عادي</button>
+      <button class="prio-btn" data-v="high" onclick="setPrio('high')">🟡 مرتفع</button>
+      <button class="prio-btn" data-v="urgent" onclick="setPrio('urgent')">🟠 عاجل</button>
+      <button class="prio-btn" data-v="critical" onclick="setPrio('critical')">🔴 حرج</button>
+    </div>
+    <input type="hidden" id="priority" value="normal" />
+  </div>
+
+  <!-- الأقسام -->
+  <div class="section">
+    <h3>🏭 تعيين للأقسام + نوع الخدمة</h3>
+    <p style="color:#64748b;font-size:12px;margin-bottom:12px">اختر الأقسام المطلوبة، واكتب لكل قسم نوع الخدمة أو ملاحظة (مثلاً: تغيير زيت، فحص إطارات...) — هذي الملاحظة تظهر على بطاقة المركبة عند موظفي هذا القسم.</p>
+    <div class="dept-grid" id="deptGrid"><div style="color:#64748b;font-size:13px">جاري التحميل...</div></div>
+  </div>
+
+  <div class="submit-area">
+    <button class="btn-cancel" onclick="history.back()">إلغاء</button>
+    <button class="btn-submit" id="submitBtn" onclick="submitVehicle()">💾 حفظ المركبة</button>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let myId = null;
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href='01-login.html'; return; }
+  const { data: p } = await sb.from('profiles').select('id,role').eq('id',session.user.id).single();
+  if (!p || !['owner','admin'].includes(p.role)) { location.href='01-login.html'; return; }
+  myId = p.id;
+  loadDepts();
+})();
+
+async function loadDepts() {
+  const { data } = await sb.from('departments').select('id,name,color').order('sort_order');
+  const el = document.getElementById('deptGrid');
+  el.innerHTML = (data||[]).map(d=>`
+    <div class="dept-block" id="db-${d.id}">
+      <label class="dept-check" onclick="toggleDept('${d.id}')">
+        <input type="checkbox" id="dc-${d.id}" value="${d.id}" />
+        <span style="border-right:3px solid ${d.color};padding-right:8px">${d.name}</span>
+      </label>
+      <textarea class="dept-note" id="dn-${d.id}" placeholder="نوع الخدمة / ملاحظة لهذا القسم (اختياري)..."></textarea>
+    </div>`).join('');
+}
+
+function toggleDept(deptId) {
+  const cb = document.getElementById('dc-'+deptId);
+  const block = document.getElementById('db-'+deptId);
+  setTimeout(()=>block.classList.toggle('checked', cb.checked), 0);
+}
+
+function setPrio(val) {
+  document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelector(`.prio-btn[data-v="${val}"]`).classList.add('selected');
+  document.getElementById('priority').value = val;
+}
+
+async function submitVehicle() {
+  const plate = document.getElementById('plate').value.trim();
+  const brand = document.getElementById('brand').value;
+  const model = document.getElementById('model').value.trim();
+  const customerName = document.getElementById('customerName').value.trim();
+  if (!plate||!brand||!model||!customerName) { showToast('⚠️ أكمل الحقول الإلزامية'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='جاري الحفظ...';
+
+  const payload = {
+    plate_number: plate,
+    vin: document.getElementById('vin').value.trim()||null,
+    brand, model,
+    year: parseInt(document.getElementById('year').value)||null,
+    customer_name: customerName,
+    customer_phone: document.getElementById('customerPhone').value.trim()||null,
+    intake_notes: document.getElementById('intakeNotes').value.trim()||null,
+    priority: document.getElementById('priority').value,
+    status: 'new',
+    created_by: myId
+  };
+
+  const { data: vehicle, error } = await sb.from('vehicles').insert(payload).select().single();
+  if (error) { showToast('❌ حدث خطأ: '+error.message); btn.disabled=false; btn.textContent='💾 حفظ المركبة'; return; }
+
+  // Assign departments (مع نوع الخدمة/الملاحظة لكل قسم)
+  const checkedDepts = [...document.querySelectorAll('.dept-check input:checked')].map(cb=>cb.value);
+  if (checkedDepts.length) {
+    await sb.from('vehicle_departments').insert(checkedDepts.map((d,i)=>({
+      vehicle_id: vehicle.id, department_id: d, sort_order: i,
+      instructions: document.getElementById('dn-'+d)?.value.trim() || null
+    })));
+    if (payload.status==='new' && checkedDepts.length) {
+      await sb.from('vehicles').update({ status:'in_progress' }).eq('id',vehicle.id);
+    }
+  }
+
+  // Log
+  await sb.from('vehicle_timeline').insert({ vehicle_id:vehicle.id, user_id:myId, action:'تم استقبال المركبة', notes:`${brand} ${model} — ${customerName}` });
+  await sb.from('activity_log').insert({ user_id:myId, vehicle_id:vehicle.id, action:'إضافة مركبة جديدة', details:`${plate} — ${customerName}` });
+
+  showToast('✅ تم حفظ المركبة بنجاح!');
+  setTimeout(()=>location.href='06-vehicle-detail.html?id='+vehicle.id, 1200);
+}
+
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — تفاصيل المركبة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .top-bar{background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-bottom:1px solid rgba(148,163,184,.1);padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+    .back-btn{background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:13px;padding:7px 14px;cursor:pointer;text-decoration:none}
+    .top-bar h2{font-size:16px;font-weight:700;flex:1}
+    main{max-width:800px;margin:28px auto;padding:0 16px;position:relative;z-index:1}
+    .section{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:16px;padding:22px;margin-bottom:20px}
+    .section h3{font-size:14px;font-weight:700;color:#94a3b8;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.08)}
+    .info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+    .info-item label{display:block;font-size:11px;color:#64748b;font-weight:600;margin-bottom:3px}
+    .info-item span{font-size:14px;color:#f1f5f9}
+    .badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+    .badge-new{background:rgba(96,165,250,.15);color:#60a5fa}
+    .badge-progress{background:rgba(251,191,36,.15);color:#fbbf24}
+    .badge-ready{background:rgba(52,211,153,.15);color:#34d399}
+    .badge-delivered{background:rgba(100,116,139,.15);color:#94a3b8}
+    .badge-urgent{background:rgba(239,68,68,.15);color:#f87171}
+    .badge-critical{background:rgba(239,68,68,.3);color:#fca5a5}
+    .badge-normal{background:rgba(100,116,139,.1);color:#64748b}
+    .badge-high{background:rgba(251,191,36,.1);color:#fbbf24}
+    /* Departments pipeline */
+    .pipeline{display:flex;flex-wrap:wrap;gap:10px}
+    .dept-pill{display:flex;flex-direction:column;align-items:center;background:rgba(15,23,42,.5);border:2px solid rgba(239,68,68,.35);border-radius:12px;padding:12px 16px;min-width:120px;gap:4px;text-align:center}
+    .dept-pill .d-name{font-size:13px;font-weight:600}
+    .dept-pill .d-status{font-size:11px;color:#64748b}
+    .dept-pill .d-note{font-size:10.5px;color:#94a3b8;margin-top:2px;max-width:150px}
+    .dept-pill.completed{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.1)}
+    .dept-pill.in_progress{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.08)}
+    .dept-pill.accepted{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.06)}
+    .dept-pill.pending{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.04)}
+    /* Timeline */
+    .timeline{position:relative;padding-right:24px}
+    .timeline::before{content:'';position:absolute;right:9px;top:0;bottom:0;width:2px;background:rgba(148,163,184,.1)}
+    .tl-item{position:relative;margin-bottom:18px}
+    .tl-dot{position:absolute;right:-19px;top:4px;width:10px;height:10px;border-radius:50%;background:#7c3aed;border:2px solid #020617}
+    .tl-content{background:rgba(15,23,42,.5);border:1px solid rgba(148,163,184,.08);border-radius:10px;padding:12px 14px}
+    .tl-action{font-size:13px;font-weight:600}
+    .tl-notes{font-size:12px;color:#94a3b8;margin-top:4px}
+    .tl-meta{font-size:11px;color:#475569;margin-top:6px;display:flex;gap:12px}
+    /* Add note */
+    .add-note-form{display:flex;gap:10px;margin-top:16px}
+    .add-note-form textarea{flex:1;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.15);border-radius:8px;padding:10px 12px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:13px;outline:none;resize:none;min-height:60px}
+    .add-note-form button{padding:10px 18px;background:#7c3aed;border:none;border-radius:8px;color:#fff;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;align-self:flex-end}
+    /* Parts table */
+    table{width:100%;border-collapse:collapse}
+    th{text-align:right;padding:9px 12px;font-size:11px;color:#64748b;font-weight:600;border-bottom:1px solid rgba(148,163,184,.1)}
+    td{padding:10px 12px;font-size:13px;border-bottom:1px solid rgba(148,163,184,.06);color:#cbd5e1}
+    /* Status change */
+    .status-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .s-btn{padding:8px 16px;border-radius:8px;border:1px solid;font-family:'Cairo',sans-serif;font-size:12px;font-weight:600;cursor:pointer;background:transparent}
+    .s-btn-ready{border-color:rgba(52,211,153,.3);color:#34d399}
+    .s-btn-waiting{border-color:rgba(251,191,36,.3);color:#fbbf24}
+    .s-btn-hide{border-color:rgba(100,116,139,.2);color:#64748b}
+    .s-btn-archive{border-color:rgba(239,68,68,.2);color:#f87171}
+    .empty{text-align:center;color:#475569;padding:30px;font-size:13px}
+    .loading{text-align:center;color:#64748b;padding:30px}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 24px;font-size:13px;z-index:999;display:none}
+  </style>
+</head>
+<body>
+<div class="top-bar">
+  <a class="back-btn" href="javascript:history.back()">← رجوع</a>
+  <h2 id="pageTitle">تفاصيل المركبة</h2>
+</div>
+
+<main id="mainContent"><div class="loading" style="margin-top:60px">جاري التحميل...</div></main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const params = new URLSearchParams(location.search);
+const vehicleId = params.get('id');
+let myProfile = null;
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href='01-login.html'; return; }
+  const { data: p } = await sb.from('profiles').select('*').eq('id',session.user.id).single();
+  if (!p) { location.href='01-login.html'; return; }
+  myProfile = p;
+  if (!vehicleId) { document.getElementById('mainContent').innerHTML='<div class="empty">لم يتم تحديد مركبة</div>'; return; }
+  loadPage();
+})();
+
+async function loadPage() {
+  const [{ data: v },{ data: depts },{ data: timeline },{ data: parts }] = await Promise.all([
+    sb.from('vehicles').select('*').eq('id',vehicleId).single(),
+    sb.from('vehicle_departments').select('*,departments(name,color)').eq('vehicle_id',vehicleId).order('sort_order'),
+    sb.from('vehicle_timeline').select('*,profiles(full_name)').eq('vehicle_id',vehicleId).order('created_at',{ascending:false}),
+    sb.from('parts_requests').select('*,parts_categories(name_ar),profiles!requested_by(full_name)').eq('vehicle_id',vehicleId).order('created_at',{ascending:false})
+  ]);
+  if (!v) { document.getElementById('mainContent').innerHTML='<div class="empty">المركبة غير موجودة</div>'; return; }
+  document.getElementById('pageTitle').textContent = `${v.plate_number} — ${v.brand} ${v.model}`;
+
+  const sL={new:'جديدة',in_progress:'قيد التنفيذ',waiting:'انتظار',ready:'جاهزة',delivery_scheduled:'مجدول تسليم',delivered:'تم التسليم',archived:'أرشيف'};
+  const sC={new:'badge-new',in_progress:'badge-progress',waiting:'badge-progress',ready:'badge-ready',delivered:'badge-delivered',archived:'badge-delivered'};
+  const pL={normal:'عادي',high:'مرتفع',urgent:'عاجل',critical:'حرج'};
+  const pC={normal:'badge-normal',high:'badge-high',urgent:'badge-urgent',critical:'badge-critical'};
+  const dSL={pending:'بانتظار القبول',accepted:'مقبول',in_progress:'قيد العمل',paused:'متوقف',completed:'مكتمل'};
+  const isAdmin = ['owner','admin'].includes(myProfile.role);
+
+  document.getElementById('mainContent').innerHTML = `
+  <!-- Vehicle Info -->
+  <div class="section">
+    <h3>🚗 معلومات المركبة</h3>
+    <div class="info-grid">
+      <div class="info-item"><label>رقم اللوحة</label><span><strong>${v.plate_number}</strong></span></div>
+      <div class="info-item"><label>الماركة والموديل</label><span>${v.brand} ${v.model} ${v.year||''}</span></div>
+      <div class="info-item"><label>العميل</label><span>${v.customer_name}</span></div>
+      <div class="info-item"><label>الهاتف</label><span>${v.customer_phone||'—'}</span></div>
+      <div class="info-item"><label>VIN</label><span dir="ltr">${v.vin||'—'}</span></div>
+      <div class="info-item"><label>تاريخ الاستقبال</label><span>${new Date(v.created_at).toLocaleDateString('ar-SA')}</span></div>
+      <div class="info-item"><label>الحالة</label><span><span class="badge ${sC[v.status]||'badge-new'}">${sL[v.status]||v.status}</span></span></div>
+      <div class="info-item"><label>الأولوية</label><span><span class="badge ${pC[v.priority]||'badge-normal'}">${pL[v.priority]||v.priority}</span></span></div>
+      ${v.intake_notes?`<div class="info-item" style="grid-column:1/-1"><label>ملاحظات الاستقبال</label><span style="color:#94a3b8">${v.intake_notes}</span></div>`:''}
+    </div>
+    ${isAdmin?`<div class="status-btns">
+      <button class="s-btn s-btn-ready" onclick="setStatus('ready')">✅ جاهزة للتسليم</button>
+      <button class="s-btn s-btn-waiting" onclick="setStatus('waiting')">⏳ تعليق / انتظار</button>
+      <button class="s-btn s-btn-hide" onclick="toggleHide(${v.is_hidden})">${v.is_hidden?'👁️ إظهار':'🔒 إخفاء'}</button>
+      <button class="s-btn s-btn-archive" onclick="setStatus('archived')">📦 أرشفة</button>
+    </div>`:''}
+  </div>
+
+  <!-- Pipeline -->
+  ${depts?.length?`<div class="section">
+    <h3>🏭 مسار الأقسام</h3>
+    <div class="pipeline">
+      ${depts.map(d=>`<div class="dept-pill ${d.status}">
+        <span style="width:10px;height:10px;border-radius:50%;background:${d.status==='completed'?'#34d399':'#ef4444'};display:inline-block"></span>
+        <span class="d-name">${d.departments?.name||'قسم'}</span>
+        <span class="d-status">${d.status==='completed'?'✅ منتهي':dSL[d.status]||d.status}</span>
+        ${d.instructions?`<span class="d-note">📝 ${d.instructions}</span>`:''}
+        ${d.completion_note?`<span class="d-note">✔️ ${d.completion_note}</span>`:''}
+      </div>`).join('')}
+    </div>
+  </div>`:''}
+
+  <!-- Parts Requests -->
+  <div class="section">
+    <h3>🔧 طلبات القطع (${parts?.length||0})</h3>
+    ${parts?.length?`<table>
+      <thead><tr><th>القطعة</th><th>طلب بواسطة</th><th>الكمية</th><th>الأولوية</th><th>الحالة</th></tr></thead>
+      <tbody>${parts.map(p=>`<tr>
+        <td>${p.parts_categories?.name_ar||'—'}</td>
+        <td>${p.profiles?.full_name||'—'}</td>
+        <td>${p.quantity}</td>
+        <td>${p.priority==='urgent'?'⚠️ عاجل':'عادي'}</td>
+        <td><span class="badge" style="background:rgba(148,163,184,.1);color:#94a3b8">${{pending:'معلق',ordered:'تم الطلب',arrived:'وصلت',installed:'تم التركيب',rejected:'مرفوض'}[p.status]||p.status}</span></td>
+      </tr>`).join('')}</tbody>
+    </table>`:'<div class="empty">لا توجد طلبات قطع</div>'}
+  </div>
+
+  <!-- Timeline -->
+  <div class="section">
+    <h3>📋 سجل المركبة</h3>
+    ${timeline?.length?`<div class="timeline">
+      ${timeline.map(t=>`<div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-content">
+          <div class="tl-action">${t.action}</div>
+          ${t.notes?`<div class="tl-notes">${t.notes}</div>`:''}
+          <div class="tl-meta">
+            <span>👤 ${t.profiles?.full_name||'النظام'}</span>
+            <span>🕐 ${new Date(t.created_at).toLocaleString('ar-SA')}</span>
+          </div>
+        </div>
+      </div>`).join('')}
+    </div>`:'<div class="empty">لا يوجد سجل بعد</div>'}
+    <div class="add-note-form">
+      <textarea id="noteText" placeholder="أضف ملاحظة أو تحديث..."></textarea>
+      <button onclick="addNote()">إضافة</button>
+    </div>
+  </div>`;
+}
+
+async function setStatus(status) {
+  const upd = { status };
+  if (status==='archived') upd.archived_at=new Date().toISOString();
+  await sb.from('vehicles').update(upd).eq('id',vehicleId);
+  await sb.from('vehicle_timeline').insert({ vehicle_id:vehicleId, user_id:myProfile.id, action:`تغيير الحالة إلى: ${{ready:'جاهزة',waiting:'انتظار',archived:'أرشيف'}[status]||status}` });
+  showToast('تم تحديث الحالة ✅');
+  loadPage();
+}
+
+async function toggleHide(isHidden) {
+  await sb.from('vehicles').update({ is_hidden:!isHidden }).eq('id',vehicleId);
+  showToast(isHidden?'تم إظهار المركبة':'تم إخفاء المركبة');
+  loadPage();
+}
+
+async function addNote() {
+  const txt = document.getElementById('noteText').value.trim();
+  if (!txt) return;
+  await sb.from('vehicle_timeline').insert({ vehicle_id:vehicleId, user_id:myProfile.id, action:'ملاحظة', notes:txt });
+  document.getElementById('noteText').value='';
+  showToast('تمت إضافة الملاحظة ✅');
+  loadPage();
+}
+
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3000); }
+</script>
+</body>
+</html>

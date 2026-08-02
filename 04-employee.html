@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — لوحة الموظف</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh;padding-bottom:80px}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 20%,rgba(239,68,68,.1) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .top-bar{position:sticky;top:0;z-index:100;background:rgba(15,23,42,.9);backdrop-filter:blur(18px);border-bottom:1px solid rgba(148,163,184,.1);padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+    .top-bar h2{font-size:16px;font-weight:700}
+    .top-bar span{font-size:12px;color:#64748b}
+    .top-actions{display:flex;gap:8px;align-items:center}
+    .icon-sm{background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-size:14px;padding:7px 10px;cursor:pointer;text-decoration:none}
+    .logout-sm{background:transparent;border:1px solid rgba(239,68,68,.25);border-radius:8px;color:#f87171;font-family:'Cairo',sans-serif;font-size:12px;padding:6px 12px;cursor:pointer}
+    main{padding:16px;position:relative;z-index:1}
+    .dept-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.25);border-radius:20px;padding:6px 14px;font-size:13px;color:#a78bfa;margin-bottom:20px}
+    .section-title{font-size:15px;font-weight:700;margin-bottom:12px;color:#94a3b8}
+    .vehicle-card{background:rgba(30,41,59,.6);backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:16px;margin-bottom:12px;border-right:4px solid #7c3aed;position:relative;overflow:hidden}
+    .vehicle-card.priority-urgent{border-right-color:#f59e0b}
+    .vehicle-card.priority-critical{border-right-color:#ef4444}
+    .vehicle-card.priority-normal{border-right-color:#6366f1}
+    .vehicle-card.priority-high{border-right-color:#f59e0b}
+    .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .plate{font-size:17px;font-weight:700}
+    .card-meta{color:#94a3b8;font-size:12px;margin-bottom:10px}
+    .card-meta span{margin-left:12px}
+    .capsule-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .capsule{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;border:1.5px solid}
+    .capsule.red{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.4);color:#fca5a5}
+    .capsule.green{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4);color:#6ee7b7}
+    .capsule.mine{box-shadow:0 0 0 1.5px currentColor inset}
+    .my-instructions{background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.2);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#c4b5fd;margin-bottom:12px}
+    .card-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .action-btn{padding:8px 16px;border-radius:8px;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;border:1px solid;font-weight:600;flex:1;min-width:100px;text-align:center}
+    .btn-accept{background:rgba(52,211,153,.15);border-color:rgba(52,211,153,.3);color:#34d399}
+    .btn-start{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.3);color:#fbbf24}
+    .btn-finish{background:rgba(96,165,250,.15);border-color:rgba(96,165,250,.3);color:#60a5fa}
+    .btn-parts{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);color:#f87171}
+    .btn-pause{background:rgba(100,116,139,.1);border-color:rgba(100,116,139,.2);color:#94a3b8}
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .badge-pending{background:rgba(100,116,139,.15);color:#94a3b8}
+    .badge-urgent{background:rgba(239,68,68,.15);color:#f87171}
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(15,23,42,.95);backdrop-filter:blur(18px);border-top:1px solid rgba(148,163,184,.1);display:flex;z-index:100}
+    .nav-tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0;cursor:pointer;color:#64748b;font-size:10.5px;gap:3px;border:none;background:none;font-family:'Cairo',sans-serif}
+    .nav-tab.active{color:#a78bfa}
+    .nav-tab .ic{font-size:19px}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+    .empty{text-align:center;color:#475569;padding:40px;font-size:14px}
+    .loading{text-align:center;color:#64748b;padding:40px}
+    .form-card{background:rgba(30,41,59,.6);backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:20px;margin-bottom:16px}
+    .form-card h3{font-size:15px;font-weight:700;margin-bottom:16px}
+    label{display:block;color:#94a3b8;font-size:12px;font-weight:600;margin-bottom:6px;margin-top:12px}
+    select,input,textarea{width:100%;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.15);border-radius:8px;padding:10px 12px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:13px;outline:none;text-align:right}
+    select option{background:#1e293b}
+    textarea{min-height:80px;resize:vertical}
+    .submit-btn{width:100%;margin-top:16px;padding:12px;background:#7c3aed;border:none;border-radius:10px;color:#fff;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+    .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 24px;font-size:13px;z-index:999;display:none}
+    .notif-item{background:rgba(30,41,59,.5);border:1px solid rgba(148,163,184,.08);border-radius:10px;padding:14px;margin-bottom:8px}
+    .notif-item.unread{border-color:rgba(124,58,237,.3);background:rgba(124,58,237,.08)}
+    .notif-msg{font-size:13px}
+    .notif-time{font-size:11px;color:#64748b;margin-top:4px}
+    .done-item{display:flex;align-items:center;gap:10px;background:rgba(30,41,59,.5);border:1px solid rgba(52,211,153,.2);border-radius:10px;padding:12px 14px;margin-bottom:8px;font-size:13px}
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <h2>🚗 AutoFlow ERP</h2>
+    <span id="userName">الموظف</span>
+  </div>
+  <div class="top-actions">
+    <a class="icon-sm" href="12-vehicle-search.html">🔍</a>
+    <button class="logout-sm" onclick="logout()">خروج</button>
+  </div>
+</div>
+
+<main>
+  <div id="deptBadge" class="dept-badge" style="display:none">📍 <span id="deptName">القسم</span></div>
+
+  <div class="tab-content active" id="tab-tasks">
+    <div class="section-title">المركبات المعيّنة لقسمك</div>
+    <div id="tasksList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+
+  <div class="tab-content" id="tab-parts">
+    <div class="form-card">
+      <h3>🔧 طلب قطعة غيار</h3>
+      <label>المركبة</label>
+      <select id="partsVehicle"></select>
+      <label>فئة القطعة</label>
+      <select id="partsCat"></select>
+      <label>الكمية</label>
+      <input type="number" id="partsQty" value="1" min="1" />
+      <label>الأولوية</label>
+      <select id="partsPrio">
+        <option value="normal">عادي</option>
+        <option value="urgent">عاجل</option>
+      </select>
+      <label>ملاحظات</label>
+      <textarea id="partsNotes" placeholder="وصف القطعة وسبب الطلب..."></textarea>
+      <button class="submit-btn" onclick="submitParts()">إرسال الطلب</button>
+    </div>
+    <div class="section-title">طلباتي السابقة</div>
+    <div id="myPartsList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+
+  <div class="tab-content" id="tab-done">
+    <div class="section-title">✅ ما أنجزته اليوم</div>
+    <div id="doneList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+
+  <div class="tab-content" id="tab-notif">
+    <div class="section-title">الإشعارات</div>
+    <div id="notifList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-tab active" onclick="showTab('tasks',this)"><span class="ic">📋</span>مهامي</button>
+  <button class="nav-tab" id="navParts" onclick="showTab('parts',this)"><span class="ic">🔧</span>طلب قطعة</button>
+  <button class="nav-tab" onclick="showTab('done',this)"><span class="ic">✅</span>خدمات اليوم</button>
+  <button class="nav-tab" onclick="showTab('notif',this)"><span class="ic">🔔</span>الإشعارات</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let myProfile = null;
+const PARTS_ELIGIBLE = ['mechanical','service','tyres'];
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href = '01-login.html'; return; }
+  const { data: p } = await sb.from('profiles').select('*,departments(name,name_en)').eq('id', session.user.id).single();
+  if (!p || p.role !== 'employee') { location.href = '01-login.html'; return; }
+  myProfile = p;
+  document.getElementById('userName').textContent = p.full_name;
+  if (p.departments) {
+    document.getElementById('deptName').textContent = p.departments.name;
+    document.getElementById('deptBadge').style.display = 'inline-flex';
+    const eligible = PARTS_ELIGIBLE.includes((p.departments.name_en||'').toLowerCase());
+    document.getElementById('navParts').style.display = eligible ? '' : 'none';
+  } else {
+    document.getElementById('navParts').style.display = 'none';
+  }
+  loadTasks(); loadPartsForm(); loadMyParts(); loadDoneToday(); loadNotifs();
+})();
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name==='done') loadDoneToday();
+}
+
+async function loadTasks() {
+  const el = document.getElementById('tasksList');
+  if (!myProfile?.department_id) { el.innerHTML = '<div class="empty">لم يتم تعيينك في قسم بعد</div>'; return; }
+
+  const { data: myRows } = await sb.from('vehicle_departments')
+    .select('*,vehicles(*)')
+    .eq('department_id', myProfile.department_id)
+    .neq('status','completed')
+    .order('created_at',{ascending:false});
+
+  if (!myRows?.length) { el.innerHTML = '<div class="empty">لا توجد مركبات في قسمك حالياً 👍</div>'; return; }
+
+  const vehicleIds = [...new Set(myRows.map(r=>r.vehicle_id))];
+  const { data: allCapsules } = await sb.from('vehicle_departments')
+    .select('id,vehicle_id,department_id,status,instructions,departments(name)')
+    .in('vehicle_id', vehicleIds);
+
+  const sL = { pending:'بانتظار القبول', accepted:'مقبولة', in_progress:'قيد العمل', paused:'متوقفة', completed:'مكتملة' };
+  const pC = { normal:'priority-normal', high:'priority-high', urgent:'priority-urgent', critical:'priority-critical' };
+
+  el.innerHTML = myRows.map(row => {
+    const v = row.vehicles; if (!v) return '';
+    const capsules = (allCapsules||[]).filter(c=>c.vehicle_id===v.id);
+    const capsuleRow = capsules.map(c => `
+      <span class="capsule ${c.status==='completed'?'green':'red'} ${c.id===row.id?'mine':''}">
+        ${c.status==='completed'?'✅':'●'} ${c.departments?.name||'قسم'}
+      </span>`).join('');
+
+    return `<div class="vehicle-card ${pC[v.priority]||'priority-normal'}">
+      <div class="card-header">
+        <span class="plate">${v.plate_number}</span>
+        <span class="badge ${v.priority==='critical'||v.priority==='urgent'?'badge-urgent':'badge-pending'}">${sL[row.status]||row.status}</span>
+      </div>
+      <div class="card-meta">
+        <span>🚗 ${v.brand} ${v.model}</span>
+        <span>👤 ${v.customer_name}</span>
+        ${v.customer_phone?`<span>📞 ${v.customer_phone}</span>`:''}
+      </div>
+      <div class="capsule-row">${capsuleRow}</div>
+      ${row.instructions?`<div class="my-instructions">📝 <strong>المطلوب مني:</strong> ${row.instructions}</div>`:''}
+      <div class="card-actions">
+        ${row.status==='pending'?`<button class="action-btn btn-accept" onclick="acceptVehicle('${row.id}')">✅ استلام</button>`:''}
+        ${row.status==='accepted'?`<button class="action-btn btn-start" onclick="updateStatus('${row.id}','in_progress')">▶️ بدء العمل</button>`:''}
+        ${row.status==='in_progress'?`
+          <button class="action-btn btn-finish" onclick="finishVehicle('${row.id}')">✅ إنهاء</button>
+          <button class="action-btn btn-pause" onclick="updateStatus('${row.id}','paused')">⏸️ إيقاف مؤقت</button>
+        `:''}
+        ${row.status==='paused'?`<button class="action-btn btn-start" onclick="updateStatus('${row.id}','in_progress')">▶️ استئناف</button>`:''}
+        <a class="action-btn btn-parts" href="06-vehicle-detail.html?id=${v.id}" style="text-decoration:none">📋 التفاصيل الكاملة</a>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function acceptVehicle(rowId) {
+  const { data, error } = await sb.rpc('accept_vehicle_broadcast', { p_vehicle_dept_id: rowId, p_employee_id: myProfile.id });
+  if (error) { showToast('❌ حدث خطأ: '+error.message); return; }
+  if (data === false) { showToast('⚠️ تم استلامها من زميل آخر قبلك'); loadTasks(); return; }
+  showToast('تم الاستلام ✅');
+  loadTasks();
+}
+
+async function updateStatus(id, status) {
+  const now = new Date().toISOString();
+  const upd = { status };
+  if (status==='in_progress') upd.started_at=now;
+  await sb.from('vehicle_departments').update(upd).eq('id',id);
+  showToast('تم تحديث الحالة');
+  loadTasks();
+}
+
+async function finishVehicle(id) {
+  const note = prompt('ملاحظة عند الإنهاء (اختياري):', '') || null;
+  await sb.from('vehicle_departments').update({
+    status: 'completed', completed_at: new Date().toISOString(), completion_note: note
+  }).eq('id', id);
+  showToast('تم إتمام العمل ✅');
+  loadTasks();
+  loadDoneToday();
+}
+
+async function loadPartsForm() {
+  if (!myProfile?.department_id) return;
+  const [{ data:veh },{ data:cats }] = await Promise.all([
+    sb.from('vehicle_departments').select('vehicle_id,vehicles(id,plate_number,brand,model)').eq('department_id',myProfile.department_id).neq('status','completed'),
+    sb.from('parts_categories').select('id,name_ar').eq('status','active')
+  ]);
+  document.getElementById('partsVehicle').innerHTML = (veh||[]).map(r=>`<option value="${r.vehicles?.id}">${r.vehicles?.plate_number} — ${r.vehicles?.brand} ${r.vehicles?.model}</option>`).join('');
+  document.getElementById('partsCat').innerHTML = (cats||[]).map(c=>`<option value="${c.id}">${c.name_ar}</option>`).join('');
+}
+
+async function submitParts() {
+  const vid = document.getElementById('partsVehicle').value;
+  const cat = document.getElementById('partsCat').value;
+  const qty = parseInt(document.getElementById('partsQty').value)||1;
+  const prio = document.getElementById('partsPrio').value;
+  const notes = document.getElementById('partsNotes').value;
+  if (!vid||!cat) { showToast('اختر المركبة وفئة القطعة'); return; }
+  await sb.from('parts_requests').insert({ vehicle_id:vid, requested_by:myProfile.id, part_category_id:cat, quantity:qty, priority:prio, notes });
+  showToast('تم إرسال طلب القطعة ✅');
+  document.getElementById('partsNotes').value='';
+  loadMyParts();
+}
+
+async function loadMyParts() {
+  const el = document.getElementById('myPartsList');
+  if (!myProfile) return;
+  const { data } = await sb.from('parts_requests')
+    .select('*,vehicles(plate_number),parts_categories(name_ar)')
+    .eq('requested_by', myProfile.id)
+    .order('created_at',{ascending:false}).limit(20);
+  if (!data?.length) { el.innerHTML = '<div class="empty">لا توجد طلبات سابقة</div>'; return; }
+  const sL = {pending:'⏳ معلق',ordered:'📦 تم الطلب',arrived:'✅ وصلت',installed:'🔧 تم التركيب',rejected:'❌ مرفوض'};
+  el.innerHTML = data.map(r=>`<div class="done-item" style="border-color:rgba(148,163,184,.15)">
+    <span>${sL[r.status]||r.status}</span>
+    <span>${r.vehicles?.plate_number||''} — ${r.parts_categories?.name_ar||''}</span>
+  </div>`).join('');
+}
+
+async function loadDoneToday() {
+  const el = document.getElementById('doneList');
+  if (!myProfile) return;
+  const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+  const { data } = await sb.from('vehicle_departments')
+    .select('*,vehicles(plate_number,brand,model)')
+    .eq('assigned_employee_id', myProfile.id)
+    .eq('status','completed')
+    .gte('completed_at', todayStart.toISOString())
+    .order('completed_at',{ascending:false});
+  if (!data?.length) { el.innerHTML = '<div class="empty">لم تُنه أي عمل اليوم بعد</div>'; return; }
+  el.innerHTML = data.map(r=>`<div class="done-item">
+    <span>✅</span>
+    <span>${r.vehicles?.plate_number||''} — ${r.vehicles?.brand||''} ${r.vehicles?.model||''}${r.completion_note?' · '+r.completion_note:''}</span>
+  </div>`).join('');
+}
+
+async function loadNotifs() {
+  const el = document.getElementById('notifList');
+  const { data } = await sb.from('notifications').select('*').eq('user_id',myProfile.id).order('created_at',{ascending:false}).limit(30);
+  if (!data?.length) { el.innerHTML = '<div class="empty">لا توجد إشعارات</div>'; return; }
+  el.innerHTML = data.map(n=>`<div class="notif-item ${n.is_read?'':'unread'}" onclick="markRead('${n.id}',this)">
+    <div class="notif-msg">${n.message}</div>
+    <div class="notif-time">${new Date(n.created_at).toLocaleString('ar-SA')}</div>
+  </div>`).join('');
+}
+
+async function markRead(id, el) {
+  await sb.from('notifications').update({ is_read:true }).eq('id',id);
+  el.classList.remove('unread');
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block';
+  setTimeout(()=>t.style.display='none',3000);
+}
+async function logout(){ await sb.auth.signOut(); location.href='01-login.html'; }
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — لوحة المالك</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- ⚙️ الإعدادات -->
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh;display:flex}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 20%,rgba(239,68,68,.1) 0%,transparent 60%);pointer-events:none;z-index:0}
+
+    /* Sidebar */
+    .sidebar{width:220px;min-height:100vh;background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-left:1px solid rgba(148,163,184,.1);padding:24px 0;display:flex;flex-direction:column;position:fixed;right:0;top:0;z-index:100}
+    .logo-box{padding:0 20px 24px;border-bottom:1px solid rgba(148,163,184,.08)}
+    .logo-box h2{font-size:16px;font-weight:700;color:#f1f5f9}
+    .logo-box span{font-size:12px;color:#64748b}
+    nav{flex:1;padding:16px 0}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#94a3b8;font-size:14px;cursor:pointer;transition:all .2s;border-right:3px solid transparent;text-decoration:none}
+    .nav-item:hover,.nav-item.active{color:#f1f5f9;background:rgba(148,163,184,.06);border-right-color:#7c3aed}
+    .nav-item .ic{font-size:18px;width:22px;text-align:center}
+    .sidebar-footer{padding:16px 20px;border-top:1px solid rgba(148,163,184,.08)}
+    .logout-btn{width:100%;padding:9px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.25);border-radius:8px;color:#fca5a5;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer}
+
+    /* Main */
+    .main{margin-right:220px;flex:1;padding:32px;position:relative;z-index:1}
+    .page-header{margin-bottom:28px}
+    .page-header h1{font-size:22px;font-weight:700}
+    .page-header p{color:#64748b;font-size:13px;margin-top:4px}
+
+    /* Stats grid */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-bottom:28px}
+    .stat-card{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:14px;padding:20px 18px}
+    .stat-card .val{font-size:32px;font-weight:700;line-height:1}
+    .stat-card .lbl{font-size:12px;color:#94a3b8;margin-top:6px}
+    .stat-card.red .val{color:#f87171}
+    .stat-card.amber .val{color:#fbbf24}
+    .stat-card.green .val{color:#34d399}
+    .stat-card.blue .val{color:#60a5fa}
+    .stat-card.purple .val{color:#a78bfa}
+    .stat-card.cyan .val{color:#22d3ee}
+
+    /* Table */
+    .section{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:16px;padding:24px;margin-bottom:24px}
+    .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .section-title{font-size:16px;font-weight:700}
+    .add-btn{padding:8px 16px;background:#7c3aed;border:none;border-radius:8px;color:#fff;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+    table{width:100%;border-collapse:collapse}
+    th{text-align:right;padding:10px 12px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid rgba(148,163,184,.1)}
+    td{padding:12px 12px;font-size:13px;border-bottom:1px solid rgba(148,163,184,.06);color:#cbd5e1}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(148,163,184,.04)}
+
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .badge-new{background:rgba(96,165,250,.15);color:#60a5fa}
+    .badge-progress{background:rgba(251,191,36,.15);color:#fbbf24}
+    .badge-ready{background:rgba(52,211,153,.15);color:#34d399}
+    .badge-delivered{background:rgba(100,116,139,.15);color:#94a3b8}
+    .badge-urgent{background:rgba(239,68,68,.15);color:#f87171}
+    .badge-critical{background:rgba(239,68,68,.3);color:#fca5a5}
+    .badge-normal{background:rgba(100,116,139,.1);color:#64748b}
+    .badge-high{background:rgba(251,191,36,.1);color:#fbbf24}
+
+    .empty{text-align:center;color:#475569;padding:40px;font-size:14px}
+    .loading{text-align:center;color:#64748b;padding:40px}
+    .refresh-btn{padding:7px 14px;background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer}
+    .view-btn{padding:4px 10px;background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.3);border-radius:6px;color:#a78bfa;font-size:12px;cursor:pointer;text-decoration:none}
+    @media(max-width:768px){.sidebar{display:none}.main{margin-right:0;padding:16px}}
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo-box"><h2>🚗 AutoFlow ERP</h2><span id="userName">المالك</span></div>
+  <nav>
+    <a class="nav-item active" href="02-owner.html"><span class="ic">🏠</span> الرئيسية</a>
+    <a class="nav-item" href="05-vehicle-new.html"><span class="ic">➕</span> إضافة مركبة</a>
+    <a class="nav-item" href="12-vehicle-search.html"><span class="ic">🔍</span> بحث عن مركبة</a>
+    <a class="nav-item" href="08-employees.html"><span class="ic">👥</span> الموظفون</a>
+    <a class="nav-item" href="07-parts.html"><span class="ic">🔧</span> طلبات القطع</a>
+    <a class="nav-item" href="09-delivery.html"><span class="ic">📅</span> التسليم</a>
+    <a class="nav-item" href="10-archive.html"><span class="ic">📦</span> الأرشيف</a>
+    <a class="nav-item" href="11-settings.html"><span class="ic">⚙️</span> الإعدادات</a>
+  </nav>
+  <div class="sidebar-footer"><button class="logout-btn" onclick="logout()">🚪 تسجيل الخروج</button></div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="page-header">
+    <h1>لوحة المالك</h1>
+    <p id="today">جاري التحميل...</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card blue"><div class="val" id="s1">-</div><div class="lbl">مركبات اليوم</div></div>
+    <div class="stat-card amber"><div class="val" id="s2">-</div><div class="lbl">قيد التنفيذ</div></div>
+    <div class="stat-card green"><div class="val" id="s3">-</div><div class="lbl">جاهزة للتسليم</div></div>
+    <div class="stat-card red"><div class="val" id="s4">-</div><div class="lbl">عاجل / حرج</div></div>
+    <div class="stat-card purple"><div class="val" id="s5">-</div><div class="lbl">تنتظر قطع</div></div>
+    <div class="stat-card cyan"><div class="val" id="s6">-</div><div class="lbl">تم تسليمها هذا الأسبوع</div></div>
+  </div>
+
+  <!-- Vehicles table -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">جميع المركبات النشطة</span>
+      <div style="display:flex;gap:8px">
+        <button class="refresh-btn" onclick="loadAll()">🔄 تحديث</button>
+        <a class="add-btn" href="05-vehicle-new.html">+ إضافة مركبة</a>
+      </div>
+    </div>
+    <div id="vehiclesList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+
+  <!-- Activity log -->
+  <div class="section">
+    <div class="section-header"><span class="section-title">سجل النشاط الأخير</span></div>
+    <div id="activityList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+</main>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href = '01-login.html'; return; }
+  const { data: profile } = await sb.from('profiles').select('full_name,role').eq('id', session.user.id).single();
+  if (!profile || profile.role !== 'owner') { location.href = '01-login.html'; return; }
+  document.getElementById('userName').textContent = profile.full_name;
+  document.getElementById('today').textContent = new Date().toLocaleDateString('ar-SA', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  loadAll();
+})();
+
+async function loadAll() {
+  loadStats();
+  loadVehicles();
+  loadActivity();
+}
+
+async function loadStats() {
+  const { data } = await sb.from('owner_dashboard_stats').select('*').single();
+  if (!data) return;
+  document.getElementById('s1').textContent = data.today_count ?? 0;
+  document.getElementById('s2').textContent = data.in_progress_count ?? 0;
+  document.getElementById('s3').textContent = data.ready_count ?? 0;
+  document.getElementById('s4').textContent = data.urgent_count ?? 0;
+  document.getElementById('s5').textContent = data.waiting_parts_count ?? 0;
+  document.getElementById('s6').textContent = data.delivered_this_week ?? 0;
+}
+
+async function loadVehicles() {
+  const el = document.getElementById('vehiclesList');
+  const { data, error } = await sb.from('vehicles').select('*').neq('status','archived').order('created_at',{ascending:false}).limit(50);
+  if (error || !data?.length) { el.innerHTML = '<div class="empty">لا توجد مركبات نشطة</div>'; return; }
+  const statusLabel = { new:'جديدة', in_progress:'قيد التنفيذ', waiting:'انتظار', ready:'جاهزة', delivery_scheduled:'مجدول تسليم', delivered:'تم التسليم' };
+  const statusClass = { new:'badge-new', in_progress:'badge-progress', waiting:'badge-progress', ready:'badge-ready', delivered:'badge-delivered' };
+  const prioLabel = { normal:'عادي', high:'مرتفع', urgent:'عاجل', critical:'حرج' };
+  const prioClass = { normal:'badge-normal', high:'badge-high', urgent:'badge-urgent', critical:'badge-critical' };
+  el.innerHTML = `<table>
+    <thead><tr><th>اللوحة</th><th>المركبة</th><th>العميل</th><th>الحالة</th><th>الأولوية</th><th>تاريخ الإدخال</th><th></th></tr></thead>
+    <tbody>${data.map(v=>`<tr>
+      <td><strong>${v.plate_number}</strong></td>
+      <td>${v.brand} ${v.model} ${v.year||''}</td>
+      <td>${v.customer_name}</td>
+      <td><span class="badge ${statusClass[v.status]||'badge-new'}">${statusLabel[v.status]||v.status}</span></td>
+      <td><span class="badge ${prioClass[v.priority]||'badge-normal'}">${prioLabel[v.priority]||v.priority}</span></td>
+      <td>${new Date(v.created_at).toLocaleDateString('ar-SA')}</td>
+      <td><a class="view-btn" href="06-vehicle-detail.html?id=${v.id}">تفاصيل</a></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+async function loadActivity() {
+  const el = document.getElementById('activityList');
+  const { data } = await sb.from('activity_log').select('action,details,created_at,profiles(full_name)').order('created_at',{ascending:false}).limit(20);
+  if (!data?.length) { el.innerHTML = '<div class="empty">لا يوجد نشاط بعد</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>الحدث</th><th>التفاصيل</th><th>بواسطة</th><th>الوقت</th></tr></thead>
+    <tbody>${data.map(a=>`<tr>
+      <td>${a.action}</td><td style="color:#64748b">${a.details||'-'}</td>
+      <td>${a.profiles?.full_name||'النظام'}</td>
+      <td style="color:#64748b;font-size:12px">${new Date(a.created_at).toLocaleString('ar-SA')}</td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+async function logout() {
+  await sb.auth.signOut();
+  location.href = '01-login.html';
+}
+</script>
+</body>
+</html>

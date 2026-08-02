@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — طلبات القطع</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh;display:flex}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .sidebar{width:220px;min-height:100vh;background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-left:1px solid rgba(148,163,184,.1);padding:24px 0;display:flex;flex-direction:column;position:fixed;right:0;top:0;z-index:100}
+    .logo-box{padding:0 20px 24px;border-bottom:1px solid rgba(148,163,184,.08)}
+    .logo-box h2{font-size:16px;font-weight:700}.logo-box span{font-size:12px;color:#64748b}
+    nav{flex:1;padding:16px 0}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#94a3b8;font-size:14px;cursor:pointer;transition:all .2s;border-right:3px solid transparent;text-decoration:none}
+    .nav-item:hover,.nav-item.active{color:#f1f5f9;background:rgba(148,163,184,.06);border-right-color:#7c3aed}
+    .nav-item .ic{font-size:18px;width:22px;text-align:center}
+    .sidebar-footer{padding:16px 20px;border-top:1px solid rgba(148,163,184,.08)}
+    .logout-btn{width:100%;padding:9px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.25);border-radius:8px;color:#fca5a5;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer}
+    .main{margin-right:220px;flex:1;padding:32px;position:relative;z-index:1}
+    .page-header{margin-bottom:24px}
+    .page-header h1{font-size:22px;font-weight:700}
+    .filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+    .filter-btn{padding:7px 16px;border-radius:20px;border:1px solid rgba(148,163,184,.2);background:transparent;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;transition:all .2s}
+    .filter-btn.active{background:rgba(124,58,237,.2);border-color:rgba(124,58,237,.4);color:#a78bfa}
+    .section{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:16px;padding:24px;margin-bottom:20px}
+    .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .section-title{font-size:16px;font-weight:700}
+    table{width:100%;border-collapse:collapse}
+    th{text-align:right;padding:10px 12px;font-size:11px;color:#64748b;font-weight:600;border-bottom:1px solid rgba(148,163,184,.1)}
+    td{padding:12px;font-size:13px;border-bottom:1px solid rgba(148,163,184,.06);color:#cbd5e1;vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(148,163,184,.03)}
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .b-pending{background:rgba(251,191,36,.15);color:#fbbf24}
+    .b-ordered{background:rgba(96,165,250,.15);color:#60a5fa}
+    .b-arrived{background:rgba(52,211,153,.15);color:#34d399}
+    .b-installed{background:rgba(100,116,139,.15);color:#94a3b8}
+    .b-rejected{background:rgba(239,68,68,.1);color:#f87171}
+    .b-urgent{background:rgba(239,68,68,.15);color:#f87171}
+    .action-btn{padding:5px 12px;border-radius:6px;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;border:1px solid;margin:2px;background:transparent;font-weight:600}
+    .btn-approve{border-color:rgba(52,211,153,.3);color:#34d399}
+    .btn-reject{border-color:rgba(239,68,68,.2);color:#f87171}
+    .btn-arrived{border-color:rgba(96,165,250,.3);color:#60a5fa}
+    .btn-installed{border-color:rgba(124,58,237,.3);color:#a78bfa}
+    .empty{text-align:center;color:#475569;padding:40px}
+    .loading{text-align:center;color:#64748b;padding:40px}
+    .count-badge{background:rgba(239,68,68,.2);color:#f87171;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;margin-right:6px}
+    .refresh-btn{padding:7px 14px;background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);border-radius:8px;color:#94a3b8;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 24px;font-size:13px;z-index:999;display:none}
+    @media(max-width:768px){.sidebar{display:none}.main{margin-right:0;padding:16px}}
+  </style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo-box"><h2>🚗 AutoFlow ERP</h2><span id="userName">المستخدم</span></div>
+  <nav>
+    <a class="nav-item" href="javascript:history.back()"><span class="ic">🏠</span> الرئيسية</a>
+    <a class="nav-item" href="05-vehicle-new.html"><span class="ic">➕</span> إضافة مركبة</a>
+    <a class="nav-item active" href="07-parts.html"><span class="ic">🔧</span> طلبات القطع</a>
+    <a class="nav-item" href="09-delivery.html"><span class="ic">📅</span> التسليم</a>
+    <a class="nav-item" href="10-archive.html"><span class="ic">📦</span> الأرشيف</a>
+  </nav>
+  <div class="sidebar-footer"><button class="logout-btn" onclick="logout()">🚪 تسجيل الخروج</button></div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <h1>🔧 طلبات القطع</h1>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('pending',this)">⏳ معلقة <span id="countPending" class="count-badge">0</span></button>
+    <button class="filter-btn" onclick="setFilter('ordered',this)">📦 تم الطلب</button>
+    <button class="filter-btn" onclick="setFilter('arrived',this)">✅ وصلت</button>
+    <button class="filter-btn" onclick="setFilter('installed',this)">🔩 تم التركيب</button>
+    <button class="filter-btn" onclick="setFilter('rejected',this)">❌ مرفوضة</button>
+    <button class="filter-btn" onclick="setFilter('',this)">الكل</button>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title" id="tableTitle">الطلبات المعلقة</span>
+      <button class="refresh-btn" onclick="loadParts()">🔄 تحديث</button>
+    </div>
+    <div id="partsList"><div class="loading">جاري التحميل...</div></div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let myProfile = null;
+let currentFilter = 'pending';
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href='01-login.html'; return; }
+  const { data: p } = await sb.from('profiles').select('*').eq('id',session.user.id).single();
+  if (!p) { location.href='01-login.html'; return; }
+  myProfile = p;
+  document.getElementById('userName').textContent = p.full_name;
+  loadParts();
+  loadCount();
+})();
+
+async function loadCount() {
+  const { count } = await sb.from('parts_requests').select('*',{count:'exact',head:true}).eq('status','pending');
+  document.getElementById('countPending').textContent = count||0;
+}
+
+function setFilter(val, btn) {
+  currentFilter = val;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = {pending:'الطلبات المعلقة',ordered:'تم الطلب',arrived:'القطع الواصلة',installed:'تم التركيب',rejected:'الطلبات المرفوضة','':'جميع الطلبات'};
+  document.getElementById('tableTitle').textContent = titles[val]||'الطلبات';
+  loadParts();
+}
+
+async function loadParts() {
+  const el = document.getElementById('partsList');
+  el.innerHTML = '<div class="loading">جاري التحميل...</div>';
+  let q = sb.from('parts_requests').select('*,vehicles(plate_number,brand,model),profiles!requested_by(full_name),parts_categories(name_ar)').order('created_at',{ascending:false});
+  if (currentFilter) q = q.eq('status', currentFilter);
+  const { data, error } = await q;
+  if (!data?.length) { el.innerHTML = '<div class="empty">لا توجد طلبات</div>'; return; }
+
+  const isAdmin = ['owner','admin'].includes(myProfile.role);
+  const sL = {pending:'معلق',ordered:'تم الطلب',arrived:'وصلت',installed:'تم التركيب',rejected:'مرفوض'};
+  const sC = {pending:'b-pending',ordered:'b-ordered',arrived:'b-arrived',installed:'b-installed',rejected:'b-rejected'};
+
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>المركبة</th><th>القطعة</th><th>الكمية</th><th>طلب بواسطة</th>
+      <th>الأولوية</th><th>الحالة</th><th>تاريخ الطلب</th>
+      ${isAdmin?'<th>الإجراءات</th>':''}
+    </tr></thead>
+    <tbody>${data.map(r=>`<tr>
+      <td><strong>${r.vehicles?.plate_number||'—'}</strong><br><small style="color:#64748b">${r.vehicles?.brand||''} ${r.vehicles?.model||''}</small></td>
+      <td>${r.parts_categories?.name_ar||'—'}</td>
+      <td>${r.quantity}</td>
+      <td>${r.profiles?.full_name||'—'}</td>
+      <td><span class="badge ${r.priority==='urgent'?'b-urgent':''}">${r.priority==='urgent'?'⚠️ عاجل':'عادي'}</span></td>
+      <td><span class="badge ${sC[r.status]||'b-pending'}">${sL[r.status]||r.status}</span></td>
+      <td style="font-size:11px;color:#64748b">${new Date(r.created_at).toLocaleDateString('ar-SA')}</td>
+      ${isAdmin?`<td>
+        ${r.status==='pending'?`
+          <button class="action-btn btn-approve" onclick="updatePart('${r.id}','ordered')">✅ موافقة</button>
+          <button class="action-btn btn-reject" onclick="updatePart('${r.id}','rejected')">❌ رفض</button>`:''}
+        ${r.status==='ordered'?`<button class="action-btn btn-arrived" onclick="updatePart('${r.id}','arrived')">📦 وصلت</button>`:''}
+        ${r.status==='arrived'?`<button class="action-btn btn-installed" onclick="updatePart('${r.id}','installed')">🔩 تركيب</button>`:''}
+      </td>`:''}
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+async function updatePart(id, status) {
+  const upd = { status };
+  if (status==='ordered') upd.ordered_at=new Date().toISOString();
+  if (status==='arrived') upd.arrived_at=new Date().toISOString();
+  if (status==='installed') upd.installed_at=new Date().toISOString();
+  await sb.from('parts_requests').update(upd).eq('id',id);
+  const msgs = {ordered:'تم الموافقة وطلب القطعة ✅',rejected:'تم رفض الطلب',arrived:'تم تأكيد الوصول ✅',installed:'تم تأكيد التركيب ✅'};
+  showToast(msgs[status]||'تم التحديث');
+  loadParts(); loadCount();
+}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+async function logout(){await sb.auth.signOut();location.href='01-login.html'}
+</script>
+</body>
+</html>

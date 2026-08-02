@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoFlow ERP — الموظفون</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = 'https://pdmzkdosmzrsuqlzyxym.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_VhR-EoGKusyWHEBEB4K-6w_fqa3ylu9';
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Cairo',sans-serif;background:#020617;color:#f1f5f9;min-height:100vh;display:flex}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 80%,rgba(124,58,237,.15) 0%,transparent 60%);pointer-events:none;z-index:0}
+    .sidebar{width:220px;min-height:100vh;background:rgba(15,23,42,.8);backdrop-filter:blur(18px);border-left:1px solid rgba(148,163,184,.1);padding:24px 0;display:flex;flex-direction:column;position:fixed;right:0;top:0;z-index:100}
+    .logo-box{padding:0 20px 24px;border-bottom:1px solid rgba(148,163,184,.08)}
+    .logo-box h2{font-size:16px;font-weight:700}.logo-box span{font-size:12px;color:#64748b}
+    nav{flex:1;padding:16px 0}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#94a3b8;font-size:14px;cursor:pointer;transition:all .2s;border-right:3px solid transparent;text-decoration:none}
+    .nav-item:hover,.nav-item.active{color:#f1f5f9;background:rgba(148,163,184,.06);border-right-color:#7c3aed}
+    .nav-item .ic{font-size:18px;width:22px;text-align:center}
+    .sidebar-footer{padding:16px 20px;border-top:1px solid rgba(148,163,184,.08)}
+    .logout-btn{width:100%;padding:9px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.25);border-radius:8px;color:#fca5a5;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer}
+    .main{margin-right:220px;flex:1;padding:32px;position:relative;z-index:1}
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .page-header h1{font-size:22px;font-weight:700}
+    .add-btn{padding:10px 20px;background:#7c3aed;border:none;border-radius:10px;color:#fff;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+    .section{background:rgba(30,41,59,.55);backdrop-filter:blur(18px);border:1px solid rgba(148,163,184,.1);border-radius:16px;padding:24px;margin-bottom:20px}
+    .section-title{font-size:16px;font-weight:700;margin-bottom:18px}
+    .emp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+    .emp-card{background:rgba(15,23,42,.5);border:1px solid rgba(148,163,184,.1);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+    .emp-card-header{display:flex;align-items:center;gap:12px}
+    .avatar{width:44px;height:44px;border-radius:50%;background:rgba(124,58,237,.25);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .emp-name{font-size:15px;font-weight:700}
+    .emp-meta{font-size:12px;color:#64748b}
+    .emp-dept{font-size:12px;color:#a78bfa;background:rgba(124,58,237,.1);border-radius:6px;padding:3px 8px;display:inline-block;width:fit-content}
+    .emp-actions{display:flex;gap:8px;margin-top:4px}
+    .action-btn{flex:1;padding:7px;border-radius:7px;border:1px solid;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;text-align:center;background:transparent;font-weight:600}
+    .btn-edit{border-color:rgba(96,165,250,.3);color:#60a5fa}
+    .btn-suspend{border-color:rgba(239,68,68,.2);color:#f87171}
+    .btn-activate{border-color:rgba(52,211,153,.3);color:#34d399}
+    .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+    .b-active{background:rgba(52,211,153,.15);color:#34d399}
+    .b-inactive{background:rgba(100,116,139,.1);color:#64748b}
+    .b-suspended{background:rgba(239,68,68,.1);color:#f87171}
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:center;justify-content:center}
+    .modal-overlay.open{display:flex}
+    .modal{background:#0f172a;border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:28px;width:90%;max-width:420px;max-height:85vh;overflow-y:auto}
+    .modal h3{font-size:16px;font-weight:700;margin-bottom:20px}
+    .modal label{display:block;color:#94a3b8;font-size:12px;font-weight:600;margin-bottom:6px;margin-top:14px}
+    .modal input,.modal select{width:100%;background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.15);border-radius:8px;padding:10px 12px;color:#f1f5f9;font-family:'Cairo',sans-serif;font-size:13px;outline:none;text-align:right}
+    .modal select option{background:#1e293b}
+    .modal-footer{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+    .modal-footer button{padding:9px 20px;border-radius:8px;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;font-weight:600}
+    .btn-cancel{background:transparent;border:1px solid rgba(148,163,184,.2);color:#94a3b8}
+    .btn-confirm{background:#7c3aed;border:none;color:#fff}
+    .empty{text-align:center;color:#475569;padding:40px}
+    .loading{text-align:center;color:#64748b;padding:40px}
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:12px 24px;font-size:13px;z-index:999;display:none}
+    @media(max-width:768px){.sidebar{display:none}.main{margin-right:0;padding:16px}}
+  </style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo-box"><h2>🚗 AutoFlow ERP</h2><span id="userName">المالك</span></div>
+  <nav>
+    <a class="nav-item" href="02-owner.html"><span class="ic">🏠</span> الرئيسية</a>
+    <a class="nav-item" href="05-vehicle-new.html"><span class="ic">➕</span> إضافة مركبة</a>
+    <a class="nav-item active" href="08-employees.html"><span class="ic">👥</span> الموظفون</a>
+    <a class="nav-item" href="07-parts.html"><span class="ic">🔧</span> طلبات القطع</a>
+    <a class="nav-item" href="09-delivery.html"><span class="ic">📅</span> التسليم</a>
+    <a class="nav-item" href="10-archive.html"><span class="ic">📦</span> الأرشيف</a>
+    <a class="nav-item" href="11-settings.html"><span class="ic">⚙️</span> الإعدادات</a>
+  </nav>
+  <div class="sidebar-footer"><button class="logout-btn" onclick="logout()">🚪 تسجيل الخروج</button></div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <h1>👥 إدارة الموظفين</h1>
+    <button class="add-btn" onclick="openAddModal()">+ إضافة موظف</button>
+  </div>
+
+  <div class="section">
+    <div class="section-title" id="empCount">الموظفون</div>
+    <div class="emp-grid" id="empGrid"><div class="loading">جاري التحميل...</div></div>
+  </div>
+</main>
+
+<!-- Modal إضافة / تعديل موظف -->
+<div class="modal-overlay" id="empModal">
+  <div class="modal">
+    <h3 id="modalTitle">إضافة موظف جديد</h3>
+    <input type="hidden" id="editId" />
+    <label>البريد الإلكتروني <span style="color:#f87171">*</span></label>
+    <input type="email" id="empEmail" placeholder="employee@example.com" dir="ltr" />
+    <label>كلمة المرور (للحسابات الجديدة)</label>
+    <input type="password" id="empPass" placeholder="8 أحرف على الأقل" dir="ltr" />
+    <label>الاسم الكامل <span style="color:#f87171">*</span></label>
+    <input type="text" id="empName" placeholder="محمد أحمد" />
+    <label>الدور</label>
+    <select id="empRole">
+      <option value="employee">موظف</option>
+      <option value="admin">مدير</option>
+    </select>
+    <label>القسم</label>
+    <select id="empDept">
+      <option value="">بدون قسم</option>
+    </select>
+    <label>المسمى الوظيفي</label>
+    <input type="text" id="empTitle" placeholder="فني ميكانيكا، مسؤول استقبال..." />
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
+      <button class="btn-confirm" onclick="saveEmployee()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let myProfile = null;
+let depts = [];
+
+(async () => {
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) { location.href='01-login.html'; return; }
+  const { data: p } = await sb.from('profiles').select('*').eq('id',session.user.id).single();
+  if (!p || p.role !== 'owner') { location.href='01-login.html'; return; }
+  myProfile = p;
+  document.getElementById('userName').textContent = p.full_name;
+  const { data: d } = await sb.from('departments').select('id,name').order('sort_order');
+  depts = d || [];
+  document.getElementById('empDept').innerHTML = '<option value="">بدون قسم</option>' + depts.map(d=>`<option value="${d.id}">${d.name}</option>`).join('');
+  loadEmployees();
+})();
+
+async function loadEmployees() {
+  const el = document.getElementById('empGrid');
+  const { data } = await sb.from('profiles').select('*,departments(name)').order('full_name');
+  if (!data?.length) { el.innerHTML='<div class="empty">لا يوجد موظفون</div>'; return; }
+  document.getElementById('empCount').textContent = `الموظفون (${data.length})`;
+  const rL = {owner:'المالك',admin:'مدير',employee:'موظف'};
+  const sC = {active:'b-active',inactive:'b-inactive',suspended:'b-suspended'};
+  const sL = {active:'نشط',inactive:'غير نشط',suspended:'موقوف'};
+  const avatars = ['👷','👩‍🔧','🧑‍🔧','👨‍💼','👩‍💼','🧑‍💼'];
+  el.innerHTML = data.map((emp,i) => `<div class="emp-card">
+    <div class="emp-card-header">
+      <div class="avatar">${avatars[i%avatars.length]}</div>
+      <div>
+        <div class="emp-name">${emp.full_name}</div>
+        <div class="emp-meta">${rL[emp.role]||emp.role} · <span class="badge ${sC[emp.status]||'b-active'}">${sL[emp.status]||emp.status}</span></div>
+      </div>
+    </div>
+    ${emp.departments?`<div class="emp-dept">📍 ${emp.departments.name}</div>`:''}
+    ${emp.job_title?`<div style="font-size:12px;color:#64748b">${emp.job_title}</div>`:''}
+    ${emp.id !== myProfile.id ? `<div class="emp-actions">
+      <button class="action-btn btn-edit" onclick="openEditModal(${JSON.stringify(emp).replace(/"/g,'&quot;')})">✏️ تعديل</button>
+      ${emp.status==='active'?
+        `<button class="action-btn btn-suspend" onclick="setStatus('${emp.id}','suspended')">🔒 إيقاف</button>`:
+        `<button class="action-btn btn-activate" onclick="setStatus('${emp.id}','active')">✅ تفعيل</button>`
+      }
+    </div>` : '<div style="font-size:12px;color:#64748b;text-align:center">حسابك</div>'}
+  </div>`).join('');
+}
+
+function openAddModal() {
+  document.getElementById('modalTitle').textContent='إضافة موظف جديد';
+  document.getElementById('editId').value='';
+  ['empEmail','empPass','empName','empTitle'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('empRole').value='employee';
+  document.getElementById('empDept').value='';
+  document.getElementById('empModal').classList.add('open');
+}
+
+function openEditModal(emp) {
+  document.getElementById('modalTitle').textContent='تعديل بيانات الموظف';
+  document.getElementById('editId').value=emp.id;
+  document.getElementById('empName').value=emp.full_name||'';
+  document.getElementById('empTitle').value=emp.job_title||'';
+  document.getElementById('empRole').value=emp.role||'employee';
+  document.getElementById('empDept').value=emp.department_id||'';
+  document.getElementById('empEmail').value='';
+  document.getElementById('empPass').value='';
+  document.getElementById('empModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('empModal').classList.remove('open'); }
+
+async function saveEmployee() {
+  const editId = document.getElementById('editId').value;
+  const name = document.getElementById('empName').value.trim();
+  const email = document.getElementById('empEmail').value.trim();
+  const pass = document.getElementById('empPass').value;
+  const role = document.getElementById('empRole').value;
+  const deptId = document.getElementById('empDept').value||null;
+  const title = document.getElementById('empTitle').value.trim()||null;
+
+  if (!name) { showToast('⚠️ الاسم مطلوب'); return; }
+
+  if (!editId) {
+    // إضافة جديد
+    if (!email||!pass) { showToast('⚠️ البريد وكلمة المرور مطلوبان للحسابات الجديدة'); return; }
+    if (pass.length < 6) { showToast('⚠️ كلمة المرور 6 أحرف على الأقل'); return; }
+    const { data: authData, error } = await sb.auth.admin ? 
+      { data: null, error: { message: 'يجب إنشاء الحساب من Supabase Dashboard' } } :
+      { data: null, error: { message: 'يجب إنشاء الحساب من Supabase Dashboard لأسباب أمنية' } };
+    // Since admin API not available in browser, guide user
+    showToast('⚠️ أنشئ الحساب من Supabase Dashboard > Auth > Users، ثم عدّل بياناته هنا');
+    return;
+  }
+
+  // تعديل
+  const upd = { full_name:name, role, department_id:deptId, job_title:title };
+  await sb.from('profiles').update(upd).eq('id',editId);
+  closeModal();
+  showToast('تم تحديث بيانات الموظف ✅');
+  loadEmployees();
+}
+
+async function setStatus(id, status) {
+  await sb.from('profiles').update({ status }).eq('id',id);
+  showToast(status==='active'?'تم تفعيل الموظف ✅':'تم إيقاف الموظف');
+  loadEmployees();
+}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',4000)}
+async function logout(){await sb.auth.signOut();location.href='01-login.html'}
+</script>
+</body>
+</html>
